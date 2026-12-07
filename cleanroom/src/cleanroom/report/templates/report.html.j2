@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src '{{ script_hash }}'; img-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>cleanroom report: {{ header.root|inert }}</title>
+<style>
+:root { --bg:#fbfaf7; --fg:#1d1d1f; --muted:#6b6b70; --line:#e4e1da; --card:#ffffff;
+  --q:#b42318; --r:#c4320a; --n:#b54708; --c:#067647; --pill:#fdf0b5; --mark:#fde2e1; }
+@media (prefers-color-scheme: dark) { :root { --bg:#141416; --fg:#ececee; --muted:#9a9aa1; --line:#2c2c31; --card:#1c1c20;
+  --q:#ff6b5e; --r:#ff8a5c; --n:#f5a524; --c:#4fd18b; --pill:#5a4b00; --mark:#5c1d19; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 32px 0 10px; }
+.meta, .muted { color: var(--muted); font-size: 13px; }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+.bands { display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+.band { background: var(--card); border:1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.band .n { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.band.QUARANTINE .n { color: var(--q); } .band.REVIEW .n { color: var(--r); }
+.band.NOTICE .n { color: var(--n); } .band.CLEAN .n { color: var(--c); }
+.band.zero .n { color: var(--muted); }
+.counts { display:grid; grid-template-columns: max-content max-content; gap: 2px 16px; font-variant-numeric: tabular-nums; font-size: 14px; }
+.counts .n { text-align: right; }
+.controls { display:flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 8px 0 12px; font-size: 14px; }
+.controls input[type=search] { padding: 5px 8px; border:1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); min-width: 220px; }
+.controls button { padding: 4px 10px; border:1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); cursor: pointer; }
+details.file { background: var(--card); border:1px solid var(--line); border-left: 5px solid var(--line); border-radius: 8px; margin: 8px 0; }
+details.file.QUARANTINE { border-left-color: var(--q); } details.file.REVIEW { border-left-color: var(--r); }
+details.file.NOTICE { border-left-color: var(--n); }
+details.file > summary { display:grid; grid-template-columns: 1fr 70px 110px; gap: 12px; padding: 10px 14px; cursor: pointer; list-style: none; align-items: baseline; }
+details.file > summary::-webkit-details-marker { display: none; }
+.path { font-weight: 600; word-break: break-all; }
+.why { grid-column: 1 / -1; color: var(--muted); font-size: 13px; margin-top: -6px; }
+.score { font-variant-numeric: tabular-nums; text-align: right; font-weight: 700; }
+.tag { font-size: 12px; font-weight: 700; letter-spacing: .03em; }
+.tag.QUARANTINE { color: var(--q); } .tag.REVIEW { color: var(--r); } .tag.NOTICE { color: var(--n); } .tag.CLEAN { color: var(--c); }
+.body { padding: 0 14px 14px; }
+table.working { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.working td { padding: 3px 8px 3px 0; vertical-align: top; border-top: 1px solid var(--line); }
+table.working td.p { text-align: right; width: 52px; font-weight: 700; font-variant-numeric: tabular-nums; }
+table.working tr.total td { font-weight: 700; }
+table.working tr.suppressed td { color: var(--muted); text-decoration: line-through; }
+blockquote { margin: 8px 0; padding: 6px 12px; border-left: 3px solid var(--line); background: var(--bg); white-space: pre-wrap; word-break: break-word; font-size: 14px; }
+mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 3px; }
+.pill { background: var(--pill); border-radius: 4px; padding: 0 4px; margin: 0 1px; font: 11px ui-monospace, monospace; white-space: nowrap; }
+.hit { margin: 10px 0; }
+.hit .label { font-size: 13px; }
+ul.plain { margin: 6px 0; padding-left: 18px; }
+footer { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+<h1>cleanroom report</h1>
+<div class="meta">
+  Scan of <strong>{{ header.root|inert }}</strong>, started {{ header.started_at }}.
+  cleanroom {{ header.cleanroom_version }} · rules {{ header.ruleset_version }} · unseen {{ header.unseen_version }}.
+  Everything quoted below came from the scanned documents and is shown as inert text.
+  {% if masked %}E-mail addresses and long numbers in excerpts are masked.{% endif %}
+</div>
+
+<div class="bands">
+{% for band in bands %}{% set n = summary.band_counts.get(band, 0) %}
+  <div class="band {{ band }}{% if not n %} zero{% endif %}"><div class="n">{{ "{:,}".format(n) }}</div><div class="muted">{{ band }}</div></div>
+{% endfor %}
+</div>
+
+<div class="counts">
+  <span>Files seen</span><span class="n">{{ "{:,}".format(summary.files_seen) }}</span>
+  <span>Scanned</span><span class="n">{{ "{:,}".format(summary.files_scanned) }}</span>
+  <span>From cache</span><span class="n">{{ "{:,}".format(summary.files_cached) }}</span>
+  <span>Unreadable or timed out</span><span class="n">{{ "{:,}".format(summary.files_errored + summary.files_timed_out) }}</span>
+  <span>Skipped</span><span class="n">{{ "{:,}".format(summary.files_skipped) }}</span>
+  <span>Suppressed findings</span><span class="n">{{ "{:,}".format(summary.suppressed_findings) }}</span>
+</div>
+{% if skipped %}<ul class="plain muted">{% for reason, n in skipped %}<li>{{ "{:,}".format(n) }} skipped: {{ reason|inert }}</li>{% endfor %}</ul>{% endif %}
+
+{% if baseline_lines %}
+<h2>Since the baseline</h2>
+<pre class="mono">{% for line in baseline_lines %}{{ line|inert }}
+{% endfor %}</pre>
+{% endif %}
+
+<h2>Flagged files</h2>
+{% if files %}
+<div class="controls">
+  {% for band in bands if band != "CLEAN" %}<label><input type="checkbox" data-band="{{ band }}" checked> {{ band }}</label>{% endfor %}
+  <input type="search" id="q" placeholder="Filter by path" aria-label="Filter by path">
+  <span class="muted">Sort:</span>
+  <button type="button" data-sort="score">score</button>
+  <button type="button" data-sort="path">path</button>
+</div>
+<div id="files">
+{% for f in files %}
+<details class="file {{ f.band }}" data-band="{{ f.band }}" data-score="{{ f.score }}" data-path="{{ f.path_key }}">
+  <summary>
+    <span class="path">{{ f.path|inert }}</span>
+    <span class="score">{{ f.score }}</span>
+    <span class="tag {{ f.band }}">{{ f.band }}</span>
+    <span class="why">{{ f.top|inert }}</span>
+  </summary>
+  <div class="body">
+    <table class="working">
+    {% for c in f.contributions %}<tr><td class="p">{{ "%+d"|format(c.points) }}</td><td>{{ c.detail|inert }}</td></tr>{% endfor %}
+    {% for c in f.suppressed %}<tr class="suppressed"><td class="p">{{ "%+d"|format(c.points) }}</td><td>{{ c.detail|inert }} <span class="muted">(suppressed: {{ c.suppressed_by|inert }})</span></td></tr>{% endfor %}
+    <tr class="total"><td class="p">{{ f.score }}</td><td>score{% if f.uncapped > 100 %} ({{ f.uncapped }}, capped at 100){% endif %} → {{ f.band }}</td></tr>
+    </table>
+    {% for h in f.hits %}
+    <div class="hit">
+      <div class="label"><strong>{{ h.rule_id }}</strong> <span class="muted">in {{ h.context }} text at {{ h.where|inert }}{% if h.part != "text" %}, decoded from {{ h.part }}{% endif %}{% if h.obfuscation %}, disguised: {{ h.obfuscation|join(", ") }}{% endif %}</span></div>
+      <blockquote>{{ h.excerpt.before|inert }}<mark>{{ h.excerpt.match|inert }}</mark>{{ h.excerpt.after|inert }}</blockquote>
+    </div>
+    {% endfor %}
+    {% if f.findings %}
+    <div class="muted" style="margin-top:10px">Hidden content found by unseen:</div>
+    <ul class="plain">
+    {% for x in f.findings %}<li><strong>{{ x.severity }}</strong> {{ x.title|inert }} <span class="muted">at {{ x.location.locator|inert }}</span>{% if x.text %}<blockquote>{{ x.text|inert }}</blockquote>{% endif %}</li>{% endfor %}
+    {% if f.more_findings %}<li class="muted">… and {{ f.more_findings }} more</li>{% endif %}
+    </ul>
+    {% endif %}
+    {% if f.error %}<p class="muted">{{ f.error|inert }}</p>{% endif %}
+    <div class="muted mono">sha256 {{ f.sha256 }} · {{ f.format }} · {{ "{:,}".format(f.size) }} bytes</div>
+  </div>
+</details>
+{% endfor %}
+</div>
+{% if not_detailed > 0 %}<p class="muted">… and {{ "{:,}".format(not_detailed) }} more flagged files, not shown in detail (raise [report] max_detailed to see them).</p>{% endif %}
+{% else %}
+<p>No flagged files.</p>
+{% endif %}
+
+{% if problems %}
+<h2>Could not scan</h2>
+<ul class="plain">
+{% for f in problems %}<li><span class="path">{{ f.path|inert }}</span> <span class="muted">{{ f.status }}: {{ (f.error or "")|inert }}</span></li>{% endfor %}
+{% if more_problems > 0 %}<li class="muted">… and {{ more_problems }} more</li>{% endif %}
+</ul>
+{% endif %}
+
+<footer class="muted">
+  {{ "{:,}".format(summary.suppressed_findings) }} finding(s) suppressed by the allowlist{% if summary.files_allowed %}, {{ summary.files_allowed }} whole file(s){% endif %}.
+  Rule set {{ header.ruleset_version }}.
+  {% for w in warnings %}<br>Warning: {{ w|inert }}{% endfor %}
+  <br>cleanroom reads documents and reports what it finds. It never changes them, and it makes no network calls.
+</footer>
+</main>
+<script>{{ script }}</script>
+</body>
+</html>

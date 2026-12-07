@@ -1,0 +1,79 @@
+# How a file's risk score is built. Every point is traceable to a line in the report.
+#
+#   base  = sum over hidden-content mechanisms found: points x severity weight
+#   sigs  = sum over matched rules: rule points x context multiplier
+#           (signatures in visible text only are capped, see below)
+#   score = min(100, base + sigs + obfuscation + file-level signals)
+#
+# Override any value in .cleanroom.toml under [scoring.mechanisms],
+# [scoring.context], [scoring.severity_weight], [scoring.obfuscation],
+# [scoring.file] or [scoring].
+
+# Signatures found only in visible text add up to at most this. A document that
+# openly discusses prompt injection (an AI policy, a security course) can reach
+# NOTICE on visible text alone, never REVIEW.
+visible_signature_cap = 35
+
+# Points for a mechanism Unseen reports that this table does not list yet.
+unknown_mechanism = 10
+
+[mechanisms]
+tag_smuggling = 40
+variation_selector_smuggling = 40
+white_on_white = 30
+same_colour_as_background = 30
+transparent_text = 30
+invisible_render_mode = 30
+hidden_layer = 30
+off_page = 30
+hidden_attribute = 25
+actual_text_mismatch = 25
+alternate_content_mismatch = 25
+tiny_font = 20
+squeezed_text = 20
+condensed_text = 20
+text_reordering = 20
+unreferenced_part = 20
+ocr_text_layer = 20          # always NOTICE in Unseen, so it counts 10
+css_hidden = 15              # NOTICE unless its words raise it: counts 8
+low_contrast = 12
+faint_text = 6
+invisible_characters = 10
+embedded_file = 10
+custom_property = 8
+web_hidden = 4
+comment = 4
+tracked_deletion = 4
+annotation = 4
+alt_text = 2
+screen_reader_text = 2
+document_metadata = 0
+header_footer = 0
+
+# Unseen's severity of the finding (before any wording raised it) scales the points.
+[severity_weight]
+HIDDEN = 1.0
+SUSPICIOUS = 1.0
+NOTICE = 0.5
+INFO = 1.0
+
+# Where a rule matched decides how much the match is worth.
+[context]
+visible = 0.4      # on the page: weak evidence, policies quote attacks
+offpage = 1.0      # comments, alt text, metadata, annotations
+concealed = 1.5    # hidden at Unseen severity SUSPICIOUS, or by CSS
+hidden = 2.0       # hidden at Unseen severity HIDDEN
+decoded = 2.5      # decoded from invisible Unicode tags or variation selectors
+
+# Added once per file when matched words were disguised.
+[obfuscation]
+homoglyph = 15     # look-alike letters from other scripts inside the matched words
+invisible = 15     # invisible characters splitting the matched words
+base64 = 10        # the matched words were base64-encoded
+
+# Signals about the file itself.
+[file]
+timeout = 15            # the parser gave up after the time limit
+crash = 15              # the parser crashed on it
+unsafe_container = 15   # a zip container refused before parsing (bomb, path tricks)
+format_mismatch = 15    # content contradicts the extension

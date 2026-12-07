@@ -1,0 +1,80 @@
+[project]
+name = "cleanroom"
+dynamic = ["version"]
+description = "Scan a folder of documents for prompt injection before it reaches an AI system. Offline, no API key."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "urosdrnovsek" }]
+keywords = ["prompt injection", "rag", "llm security", "document scanning", "ai safety"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Information Technology",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+    "Topic :: Text Processing :: Filters",
+]
+# unseen is pinned to an exact commit of this repository. The bare name on PyPI
+# belongs to an unrelated project, so a plain "unseen>=0.2" would install that.
+dependencies = [
+    "unseen @ git+https://github.com/urosdrnovsek/aisafety@979f5670dcec474eb8a2acd40101a2592d966c19#subdirectory=unseen",
+    "pathspec>=0.12.1",
+    "rich>=13.7",
+    "jinja2>=3.1",
+    "tomli>=2.0; python_version < '3.11'",
+]
+
+[project.urls]
+Source = "https://github.com/urosdrnovsek/aisafety/tree/main/cleanroom"
+
+[project.scripts]
+cleanroom = "cleanroom.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "jsonschema>=4.23"]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/cleanroom/__init__.py"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cleanroom"]
+
+[tool.uv.sources]
+# Develop against the unseen next door; installs from git use the pin above.
+unseen = { path = "../unseen", editable = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+"src/cleanroom/demo/*" = ["E501"]  # XML namespaces and sample text
+"tools/*" = ["E501"]
+
+[tool.mypy]
+packages = ["cleanroom"]
+mypy_path = "src"
+python_version = "3.10"
+warn_unused_ignores = true
+ignore_missing_imports = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

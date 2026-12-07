@@ -1,0 +1,67 @@
+name: cleanroom
+
+on:
+  push:
+    paths: ["cleanroom/**", "unseen/**", ".github/workflows/cleanroom.yml", "action.yml"]
+  pull_request:
+    paths: ["cleanroom/**", "unseen/**", ".github/workflows/cleanroom.yml", "action.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: cleanroom
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - run: uv run ruff check src tests tools
+      - run: uv run ruff format --check src tests tools
+      - run: uv run mypy
+      - run: make sarif-schema
+      - run: uv run pytest -q
+      - name: Precision gate (zero false positives on the demo corpus)
+        run: uv run python tools/precision.py
+      - name: No network code
+        run: |
+          if grep -rnE '^\s*(import|from)\s+(socket|ssl|requests|httpx|aiohttp|urllib3|http\.client|urllib\.request|ftplib|smtplib)\b' src; then
+            echo "cleanroom must not import networking modules"; exit 1
+          fi
+
+  # The pinned unseen commit, as a user would install it: no local path source.
+  install-from-pin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv venv /tmp/v && uv pip install --no-sources --python /tmp/v .
+      - run: /tmp/v/bin/cleanroom version && /tmp/v/bin/cleanroom demo /tmp/demo
+      # Exit 3: the demo corpus holds a zip disguised as .txt, unreadable on purpose.
+      - run: /tmp/v/bin/cleanroom scan /tmp/demo -q --fail-on never || test $? -eq 3
+
+  action:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p /tmp/docs && printf 'Quarterly notes.\n' > /tmp/docs/notes.txt
+      - uses: ./
+        with:
+          path: /tmp/docs
+          sarif: /tmp/cleanroom.sarif
+      - run: test -s /tmp/cleanroom.sarif

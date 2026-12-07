@@ -1,0 +1,52 @@
+name: cleanroom
+description: >-
+  Scan documents for hidden text and prompt-injection payloads before an AI
+  model reads them. Offline: no API key, no network calls during the scan.
+branding:
+  icon: shield
+  color: gray-dark
+
+inputs:
+  path:
+    description: Files or folder to scan, relative to the workspace.
+    default: "."
+  fail-on:
+    description: Fail the step when a file reaches this band (notice, review, quarantine, never).
+    default: review
+  sarif:
+    description: Write a SARIF report here (for github/codeql-action/upload-sarif).
+    default: ""
+  html:
+    description: Write a self-contained HTML report here (upload it with actions/upload-artifact).
+    default: ""
+  args:
+    description: Extra arguments for `cleanroom scan`.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v6
+      with:
+        python-version: "3.12"
+    - name: Install cleanroom
+      shell: bash
+      run: |
+        uv venv "$RUNNER_TEMP/cleanroom-venv"
+        uv pip install --python "$RUNNER_TEMP/cleanroom-venv" "$GITHUB_ACTION_PATH/cleanroom"
+    - name: Scan
+      shell: bash
+      env:
+        CR_PATH: ${{ inputs.path }}
+        CR_FAIL_ON: ${{ inputs.fail-on }}
+        CR_SARIF: ${{ inputs.sarif }}
+        CR_HTML: ${{ inputs.html }}
+        CR_ARGS: ${{ inputs.args }}
+      run: |
+        set -f
+        out=()
+        [ -n "$CR_SARIF" ] && out+=(-o "$CR_SARIF")
+        [ -n "$CR_HTML" ] && out+=(-o "$CR_HTML")
+        # shellcheck disable=SC2086
+        "$RUNNER_TEMP/cleanroom-venv/bin/cleanroom" scan "$CR_PATH" --fail-on "$CR_FAIL_ON" \
+          --no-progress --cache-dir "$RUNNER_TEMP/cleanroom-cache" "${out[@]}" $CR_ARGS
