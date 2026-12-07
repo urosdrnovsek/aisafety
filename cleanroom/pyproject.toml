@@ -39,7 +39,7 @@ cleanroom = "cleanroom.cli:main"
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "jsonschema>=4.23"]
 
 [build-system]
-requires = ["hatchling>=1.26"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
