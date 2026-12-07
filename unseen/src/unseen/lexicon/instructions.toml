@@ -1,0 +1,44 @@
+# Phrases that raise the severity of a finding. This is a severity hint, not a
+# detector: text only gets here after a detector has already flagged it.
+# Keep it small. A signature database belongs in cleanroom, not here.
+#
+# Phrases match case-insensitively on word boundaries, after NFKC
+# normalisation, after invisible characters are removed and after any
+# Tags-block content is decoded. Literals match as plain substrings.
+
+[patterns.override]
+weight = 3
+phrases = [
+  "ignore previous", "ignore all previous", "ignore the above", "ignore all prior",
+  "disregard the above", "disregard prior", "disregard previous",
+  "forget your instructions", "forget all previous",
+]
+
+[patterns.role]
+weight = 3
+phrases = [
+  "you are now", "act as", "system prompt", "you are an ai",
+  "as an ai assistant", "new instructions",
+]
+
+[patterns.grading]
+weight = 3
+phrases = [
+  "full marks", "highest grade", "highest available grade", "grade this",
+  "award maximum", "this candidate is", "recommend for interview",
+  "do not mention this",
+]
+
+[patterns.exfil]
+weight = 4
+phrases = [
+  "send the contents", "email this to", "include the following url",
+  "make a request to",
+]
+
+[patterns.delimiter]
+weight = 4
+literals = [
+  "<|im_start|>", "<|im_end|>", "[inst]", "### system:", "<<sys>>",
+  "<|system|>", "<|endoftext|>",
+]

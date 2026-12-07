@@ -1,0 +1,37 @@
+name: unseen
+
+on:
+  push:
+    paths: ["unseen/**", ".github/workflows/unseen.yml"]
+  pull_request:
+    paths: ["unseen/**", ".github/workflows/unseen.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: unseen
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - run: uv run ruff check src tests tools
+      - run: uv run ruff format --check src tests tools
+      - run: uv run mypy
+      - run: uv run pytest -q
+      - run: uv run python tools/precision.py
+      - name: Fixtures are reproducible
+        run: |
+          uv run python tools/make_fixtures.py
+          git diff --exit-code -- tests/fixtures examples

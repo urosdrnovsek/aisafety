@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src '{{ script_hash }}'; img-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>unseen report</title>
+<style>
+:root { --bg:#fbfaf7; --fg:#1d1d1f; --muted:#6b6b70; --line:#e4e1da; --card:#ffffff;
+  --hidden:#b42318; --suspicious:#b54708; --notice:#175cd3; --info:#6b6b70; --pill:#fdf0b5; --mark:#fde2e1; }
+@media (prefers-color-scheme: dark) { :root { --bg:#141416; --fg:#ececee; --muted:#9a9aa1; --line:#2c2c31; --card:#1c1c20;
+  --hidden:#ff6b5e; --suspicious:#f5a524; --notice:#6aa6ff; --info:#9a9aa1; --pill:#5a4b00; --mark:#5c1d19; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 40px 0 8px; word-break: break-all; }
+h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 28px 0 8px; }
+.meta, .muted { color: var(--muted); font-size: 13px; }
+.filters { display:flex; gap:16px; flex-wrap:wrap; margin: 16px 0 0; font-size: 14px; }
+.summary { display:grid; grid-template-columns: max-content max-content; gap: 2px 16px; margin: 12px 0;
+  font-variant-numeric: tabular-nums; }
+.summary .n { text-align:right; }
+.summary .diff { font-weight:700; color: var(--hidden); }
+.summary .zero { font-weight:700; color: #067647; }
+.finding { background: var(--card); border:1px solid var(--line); border-left: 4px solid var(--info);
+  border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+.finding.HIDDEN { border-left-color: var(--hidden); }
+.finding.SUSPICIOUS { border-left-color: var(--suspicious); }
+.finding.NOTICE { border-left-color: var(--notice); }
+.sev { font-weight: 700; font-size: 12px; letter-spacing: .05em; }
+.sev.HIDDEN { color: var(--hidden); } .sev.SUSPICIOUS { color: var(--suspicious); }
+.sev.NOTICE { color: var(--notice); } .sev.INFO { color: var(--info); }
+.title { font-weight: 600; margin-left: 8px; }
+.loc { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); word-break: break-all; }
+blockquote { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--line); white-space: pre-wrap;
+  word-break: break-word; font-style: italic; }
+.decoded { margin-top: 8px; font-weight: 600; color: var(--hidden); white-space: pre-wrap; word-break: break-word; }
+.matches { margin-top: 6px; font-size: 13px; color: #9e1a8a; }
+.inj { font-weight: 700; }
+.pill { font: 11px ui-monospace, Menlo, monospace; font-style: normal; background: var(--pill); border-radius: 4px;
+  padding: 0 4px; margin: 0 1px; white-space: nowrap; }
+.error { color: var(--hidden); }
+table.diff { width:100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+table.diff th { text-align:left; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); padding: 4px 8px; }
+table.diff td { vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: pre-wrap; word-break: break-word; }
+mark { background: var(--mark); color: inherit; }
+body.hide-INFO .finding.INFO, body.hide-NOTICE .finding.NOTICE,
+body.hide-SUSPICIOUS .finding.SUSPICIOUS, body.hide-HIDDEN .finding.HIDDEN { display: none; }
+footer { margin-top: 48px; }
+</style>
+</head>
+<body>
+<main>
+<h1>unseen report</h1>
+<div class="meta">{{ files|length }} file{{ "" if files|length == 1 else "s" }} scanned by unseen {{ version }}. Everything quoted below came from the scanned documents and is shown as inert text.</div>
+<div class="filters">
+{% for sev in severities %}<label><input type="checkbox" data-sev="{{ sev }}" checked> {{ sev }}</label>
+{% endfor %}</div>
+
+{% for f in files %}
+<section>
+<h2>{{ f.path }}</h2>
+{% if f.failed %}
+<p class="error">Could not be read.</p>
+{% else %}
+<div class="meta">{{ f.format }} · {{ f.findings|length }} finding{{ "" if f.findings|length == 1 else "s" }} · worst: {{ f.worst or "none" }}</div>
+<div class="summary">
+<span>Visible text</span><span class="n">{{ "{:,}".format(f.visible_chars) }} characters</span>
+<span>Machine text</span><span class="n">{{ "{:,}".format(f.machine_chars) }} characters</span>
+<span>Difference</span><span class="n {{ 'diff' if f.hidden_chars else 'zero' }}">{{ "{:,}".format(f.hidden_chars) }} not shown to a human reader</span>
+</div>
+{% endif %}
+{% for e in f.errors %}<p class="error">error: {{ e }}</p>{% endfor %}
+
+{% for section in f.sections %}{% if section.findings %}
+{% if section.heading %}<h3>{{ section.heading }}</h3>{% endif %}
+{% for x in section.findings %}
+<div class="finding {{ x.severity }}">
+<div><span class="sev {{ x.severity }}">{{ x.severity }}</span><span class="title">{{ x.title }}</span></div>
+<div class="loc">{{ x.locator }}</div>
+<div>{{ x.explanation }}</div>
+{% if x.same %}<div class="muted">(same text as above)</div>{% else %}<blockquote>{{ x.text }}</blockquote>{% endif %}
+{% if x.decoded %}<div class="decoded">decoded: {{ x.decoded }}</div>{% endif %}
+{% if x.matches %}<div class="matches">matches: {{ x.matches|join(", ") }}{% if x.likely_injection %} <span class="inj">→ likely injection</span>{% endif %}</div>{% endif %}
+</div>
+{% endfor %}
+{% endif %}{% endfor %}
+
+{% if f.diff_rows %}
+<h3>What a person sees, and what a machine reads</h3>
+<table class="diff"><thead><tr><th>Visible</th><th>Machine (hidden parts marked)</th></tr></thead><tbody>
+{% for row in f.diff_rows %}<tr><td>{{ row.visible }}</td><td>{{ row.machine }}</td></tr>
+{% endfor %}</tbody></table>
+{% if f.diff_omitted %}<p class="muted">{{ f.diff_omitted }} paragraph(s) with nothing hidden are not shown.</p>{% endif %}
+{% endif %}
+</section>
+{% endfor %}
+<footer class="muted">unseen reads documents and reports what it finds. It does not decide whether hidden text is malicious, and it never changes the file.</footer>
+</main>
+<script>{{ script }}</script>
+</body>
+</html>
