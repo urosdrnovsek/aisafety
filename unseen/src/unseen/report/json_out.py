@@ -48,6 +48,7 @@ def result_to_dict(result: ScanResult, max_excerpt: int = 0) -> dict:
         "path": result.path,
         "format": result.format,
         "failed": result.failed,
+        "unsafe": result.unsafe,
         "errors": list(result.errors),
         "notes": list(result.notes),
         "max_severity": worst.name if worst is not None else None,

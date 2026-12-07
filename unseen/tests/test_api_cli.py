@@ -192,6 +192,12 @@ def test_base_severity_records_lexicon_escalation() -> None:
     )
 
 
+def test_unsafe_documents_are_marked() -> None:
+    assert scan_file(FIX / "positive/dtd_entities.docx").unsafe
+    assert scan_file(FIX / "positive/zip_traversal.docx").unsafe
+    assert not scan_file(FIX / "positive/malformed.docx").unsafe
+
+
 def test_segments_carry_span_order() -> None:
     result = scan_file(POISONED)
     orders = {s.order for b in result.blocks for s in b.segments}

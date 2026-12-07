@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from unseen.core import registry
-from unseen.core.errors import UnseenError, UnsupportedFormat
+from unseen.core.errors import UnsafeDocument, UnseenError, UnsupportedFormat
 from unseen.core.models import Block, Finding, ScanResult, Segment, TextSpan
 from unseen.core.severity import DEFAULT_THRESHOLDS, Thresholds, escalate
 from unseen.core.text import is_invisible
@@ -101,6 +101,9 @@ def _scan(src: Source, display: str, disable: Iterable[str], thresholds: Thresho
             ctx.spans.append(span)
             for det in detectors:
                 run(det.name, det.inspect(span, ctx))
+    except UnsafeDocument as exc:
+        result.errors.append(str(exc))
+        result.unsafe = True
     except UnseenError as exc:
         result.errors.append(str(exc))
     except RecursionError:

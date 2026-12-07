@@ -10,6 +10,8 @@
 - `scan_bytes(data, name)` scans in memory, with nothing written to disk. In 0.1.0 it went through a temp file.
 - `Finding.base_severity`, and `base_severity` in the JSON output: the severity before the instruction lexicon raised it.
 - `Segment.order`: the span each piece of a block came from.
+- `ScanResult.unsafe`, and `unsafe` in the JSON output: the file was refused as an attack on parsers, not merely unreadable.
+- A `py.typed` marker, so type checkers use unseen's annotations.
 
 ## 0.1.0
 

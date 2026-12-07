@@ -20,6 +20,7 @@ The output is ASCII-only (`ensure_ascii`). Invisible characters therefore appear
 | `path` | string | the path as given on the command line |
 | `format` | string | `docx`, `pdf`, `html`, `text`, or `unknown` if unreadable |
 | `failed` | bool | the file could not be read at all (unsupported, corrupt, or refused as unsafe) |
+| `unsafe` | bool | reading stopped because the file is built to attack parsers (a DTD in an Office part, a zip bomb, path tricks). Added in 0.2.0 |
 | `errors` | string[] | why reading failed, or what went wrong part-way |
 | `notes` | string[] | things worth knowing that are not findings (missing theme part, style loop, ...) |
 | `max_severity` | string or null | `INFO`, `NOTICE`, `SUSPICIOUS`, `HIDDEN`, or null for no findings |

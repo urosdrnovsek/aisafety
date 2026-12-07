@@ -110,6 +110,9 @@ class ScanResult:
     duration_ms: int
     # True when the file could not be read at all (unsupported, corrupt, refused).
     failed: bool = False
+    # True when reading stopped because the file is built to attack parsers
+    # (a DTD in an Office part, a zip bomb, path tricks in a zip).
+    unsafe: bool = False
     # Things the user should know that are not findings ("theme missing", ...).
     notes: list[str] = field(default_factory=list)
     # The two streams, kept for the --show-visible view and the HTML report.
