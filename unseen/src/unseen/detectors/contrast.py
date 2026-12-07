@@ -13,7 +13,7 @@ from unseen.style.colour import relative_luminance
 class ContrastDetector:
     name = "contrast"
     description = "Text colour too close to the background colour (WCAG contrast ratio)."
-    applies_to = ("docx", "pdf")
+    applies_to = ("docx", "pdf", "html")
 
     def inspect(self, span: TextSpan, ctx: DocumentContext) -> Iterator[Finding]:
         if not has_text(span.text):

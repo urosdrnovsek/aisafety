@@ -75,6 +75,14 @@ class Finding:
     conceals: bool = False
     # Instruction-lexicon categories the span's text matched ("override", ...).
     matches: tuple[str, ...] = ()
+    # The severity the detector itself assigned, before the instruction lexicon
+    # raised it. None when nothing raised it. Callers that weigh words
+    # themselves (cleanroom) use this so the same words do not count twice.
+    lexicon_raised_from: Severity | None = None
+
+    @property
+    def base_severity(self) -> Severity:
+        return self.severity if self.lexicon_raised_from is None else self.lexicon_raised_from
 
     @property
     def likely_injection(self) -> bool:
@@ -135,6 +143,7 @@ class Segment:
 
     text: str
     visible: bool
+    order: int = -1  # the TextSpan.order it came from
 
 
 @dataclass

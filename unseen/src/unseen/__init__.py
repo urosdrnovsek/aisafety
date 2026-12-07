@@ -8,7 +8,7 @@ for finding in result.findings:
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from unseen.core.models import (
     Block,
@@ -19,25 +19,8 @@ from unseen.core.models import (
     Severity,
     TextSpan,
 )
-from unseen.core.scanner import scan_file
+from unseen.core.scanner import scan_bytes, scan_file
 from unseen.core.severity import Thresholds
-
-
-def scan_bytes(data: bytes, suffix: str = "") -> ScanResult:
-    """Scan a document held in memory. It is written to a private temp file first."""
-    import os
-    import tempfile
-
-    fd, name = tempfile.mkstemp(prefix="unseen-", suffix=suffix)
-    try:
-        with os.fdopen(fd, "wb") as fh:
-            fh.write(data)
-        result = scan_file(name)
-        result.path = "<bytes>"
-        return result
-    finally:
-        os.unlink(name)
-
 
 __all__ = [
     "Block",

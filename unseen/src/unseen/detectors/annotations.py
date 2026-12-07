@@ -72,6 +72,14 @@ class AnnotationsDetector:
         if rule is None:
             return
         mechanism, severity, explanation = rule
+        if span.kind == KIND_COMMENT and ctx.format == "html":
+            explanation = "An HTML comment: not shown in the browser, read by some extractors."
+        if span.meta.get("screen_reader"):
+            mechanism = "screen_reader_text"
+            explanation = (
+                "Screen-reader-only text: an accessibility feature, clipped out of sight on "
+                "screen, read by extractors."
+            )
         evidence = {k: span.meta[k] for k in ("author", "subtype", "size") if span.meta.get(k)}
         yield Finding(
             detector=self.name,

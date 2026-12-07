@@ -14,7 +14,6 @@ import re
 import unicodedata
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from pdfminer.converter import PDFLayoutAnalyzer
 from pdfminer.layout import LTChar
@@ -39,7 +38,7 @@ from unseen.core.models import (
 )
 from unseen.core.text import is_invisible, strip_invisible
 from unseen.detectors.base import DocumentContext
-from unseen.readers.base import parse_xml
+from unseen.readers.base import Source, parse_xml
 from unseen.style.colour import blend, cmyk_to_hex, contrast_ratio, from_unit_rgb
 
 MAX_PAGES = 2000
@@ -414,12 +413,12 @@ class PdfReader:
     format: str = "pdf"
     extensions: tuple[str, ...] = (".pdf",)
 
-    def can_read(self, path: Path, head: bytes) -> bool:
+    def can_read(self, src: Source, head: bytes) -> bool:
         return b"%PDF-" in head[:1024]
 
-    def read(self, path: Path, ctx: DocumentContext) -> Iterator[TextSpan]:
+    def read(self, src: Source, ctx: DocumentContext) -> Iterator[TextSpan]:
         logging.getLogger("pdfminer").setLevel(logging.ERROR)
-        with path.open("rb") as fh:
+        with src.open() as fh:
             try:
                 doc = PDFDocument(PDFParser(fh))
             except PDFPasswordIncorrect as exc:

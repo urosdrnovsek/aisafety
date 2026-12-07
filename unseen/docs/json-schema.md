@@ -8,7 +8,7 @@ The output is ASCII-only (`ensure_ascii`). Invisible characters therefore appear
 {
   "schema": 1,
   "tool": "unseen",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "files": [ FileResult, ... ]
 }
 ```
@@ -18,7 +18,7 @@ The output is ASCII-only (`ensure_ascii`). Invisible characters therefore appear
 | field | type | meaning |
 |---|---|---|
 | `path` | string | the path as given on the command line |
-| `format` | string | `docx`, `pdf`, `text`, or `unknown` if unreadable |
+| `format` | string | `docx`, `pdf`, `html`, `text`, or `unknown` if unreadable |
 | `failed` | bool | the file could not be read at all (unsupported, corrupt, or refused as unsafe) |
 | `errors` | string[] | why reading failed, or what went wrong part-way |
 | `notes` | string[] | things worth knowing that are not findings (missing theme part, style loop, ...) |
@@ -39,6 +39,7 @@ The output is ASCII-only (`ensure_ascii`). Invisible characters therefore appear
 | `title` | string | short human title, for display |
 | `severity` | string | `INFO`, `NOTICE`, `SUSPICIOUS`, `HIDDEN` |
 | `severity_level` | int | 0 to 3, the same scale |
+| `base_severity` | string | the severity before instruction-like wording raised it; equals `severity` when nothing did. Added in 0.2.0 |
 | `conceals` | bool | the whole span is not shown to a person |
 | `off_page` | bool | the content is not part of the page at all: comments, alt text, metadata, deletions, annotations, attachments |
 | `likely_injection` | bool | HIDDEN and the text reads like an instruction to an AI |

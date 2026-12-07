@@ -79,12 +79,14 @@ def escalate(findings: list[Finding]) -> list[Finding]:
             matches_cache[key] = lexicon.match(_matchable_text(f))
         matches = matches_cache[key]
 
+        structural = severity
         if matches and f.span.kind != KIND_ALT_TEXT:
             severity = max(severity, Severity.SUSPICIOUS)
         if f.span.kind == KIND_ALT_TEXT:
-            severity = Severity.INFO
+            severity = structural = Severity.INFO
+        raised_from = structural if severity != structural else None
 
-        if severity != f.severity or matches != f.matches:
-            f = replace(f, severity=severity, matches=matches)
+        if severity != f.severity or matches != f.matches or raised_from is not None:
+            f = replace(f, severity=severity, matches=matches, lexicon_raised_from=raised_from)
         out.append(f)
     return out

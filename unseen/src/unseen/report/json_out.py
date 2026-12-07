@@ -28,6 +28,7 @@ def finding_to_dict(f: Finding, max_excerpt: int = 0) -> dict:
         "off_page": f.off_page,
         "likely_injection": f.likely_injection,
         "matches": list(f.matches),
+        "base_severity": f.base_severity.name,
         "explanation": f.explanation,
         "evidence": _jsonable(f.evidence),
         "location": {

@@ -11,7 +11,6 @@ import re
 import zipfile
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
-from pathlib import Path
 
 from lxml import etree
 
@@ -28,7 +27,7 @@ from unseen.core.models import (
     TextSpan,
 )
 from unseen.detectors.base import DocumentContext
-from unseen.readers.base import SafeZip, parse_xml
+from unseen.readers.base import SafeZip, Source, parse_xml
 from unseen.style.colour import auto_text_colour, contrast_ratio, parse_hex
 from unseen.style.resolver import UNKNOWN, RunProps, StyleSheet, read_rpr, shading_colour
 from unseen.style.theme import Theme
@@ -115,17 +114,17 @@ class DocxReader:
     format: str = "docx"
     extensions: tuple[str, ...] = (".docx", ".docm", ".dotx", ".dotm")
 
-    def can_read(self, path: Path, head: bytes) -> bool:
+    def can_read(self, src: Source, head: bytes) -> bool:
         if not head.startswith(b"PK"):
             return False
         try:
-            with zipfile.ZipFile(path) as zf:
+            with src.open() as fh, zipfile.ZipFile(fh) as zf:
                 return "word/document.xml" in zf.namelist()
         except (zipfile.BadZipFile, OSError):
             return False
 
-    def read(self, path: Path, ctx: DocumentContext) -> Iterator[TextSpan]:
-        with SafeZip(path) as z:
+    def read(self, src: Source, ctx: DocumentContext) -> Iterator[TextSpan]:
+        with src.open() as fh, SafeZip(fh) as z:
             yield from _Walker(z, ctx).spans()
 
 

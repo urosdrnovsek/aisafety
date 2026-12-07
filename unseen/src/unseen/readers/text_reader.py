@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from pathlib import Path
 
 from unseen.core.models import KIND_TEXT, TextSpan
 from unseen.detectors.base import DocumentContext
+from unseen.readers.base import Source
 
 MAX_TEXT_BYTES = 64 * 1024 * 1024
 
@@ -24,13 +24,13 @@ class TextReader:
         ".log",
     )
 
-    def can_read(self, path: Path, head: bytes) -> bool:
-        if path.suffix.lower() not in self.extensions:
+    def can_read(self, src: Source, head: bytes) -> bool:
+        if src.suffix not in self.extensions:
             return False
         return b"\x00" not in head or head.startswith((b"\xff\xfe", b"\xfe\xff"))
 
-    def read(self, path: Path, ctx: DocumentContext) -> Iterator[TextSpan]:
-        data = path.read_bytes()[:MAX_TEXT_BYTES]
+    def read(self, src: Source, ctx: DocumentContext) -> Iterator[TextSpan]:
+        data = src.read_bytes(MAX_TEXT_BYTES)
         if data.startswith((b"\xff\xfe", b"\xfe\xff")):
             text = data.decode("utf-16", errors="replace")
         else:

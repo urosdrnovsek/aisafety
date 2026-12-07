@@ -9,6 +9,8 @@ from unseen.core.models import Finding, ScanResult, Severity
 _TITLES = {
     "hidden_attribute": "hidden text (Word's hidden-text setting)",
     "web_hidden": "hidden in web layout view only",
+    "css_hidden": "hidden with CSS ({declaration})",
+    "screen_reader_text": "screen-reader-only text",
     "white_on_white": "white text on a white background",
     "same_colour_as_background": "text the same colour as its background",
     "low_contrast": "text too faint to read",
@@ -30,7 +32,7 @@ _TITLES = {
     "actual_text_mismatch": "PDF ActualText that differs from the drawn text",
     "document_metadata": "document property: {property}",
     "custom_property": "custom document property: {property}",
-    "comment": "reviewer comment",
+    "comment": "comment",
     "alt_text": "image alt text",
     "tracked_deletion": "tracked deletion",
     "annotation": "PDF annotation or form field",

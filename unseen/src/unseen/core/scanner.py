@@ -14,18 +14,17 @@ from unseen.core.severity import DEFAULT_THRESHOLDS, Thresholds, escalate
 from unseen.core.text import is_invisible
 from unseen.detectors.base import DocumentContext
 from unseen.readers import READERS
-from unseen.readers.base import Reader
+from unseen.readers.base import Reader, Source
 
 MAX_FILE_SIZE = 512 * 1024 * 1024
 
 
-def _pick_reader(path: Path) -> Reader:
-    with path.open("rb") as fh:
-        head = fh.read(4096)
+def _pick_reader(src: Source) -> Reader:
+    head = src.read_bytes(4096)
     for reader in READERS:
-        if reader.can_read(path, head):
+        if reader.can_read(src, head):
             return reader
-    raise UnsupportedFormat(f"not a supported document type ({path.suffix or 'no extension'})")
+    raise UnsupportedFormat(f"not a supported document type ({src.suffix or 'no extension'})")
 
 
 def scan_file(
@@ -39,13 +38,34 @@ def scan_file(
     It does raise ValueError for a bad argument (an unknown detector name in
     disable), because that is a programming error, not a property of the file.
     """
-    started = time.perf_counter()
     p = Path(path)
+    return _scan(Source(name=str(path), path=p), str(path), disable, thresholds)
+
+
+def scan_bytes(
+    data: bytes,
+    name: str = "<bytes>",
+    *,
+    suffix: str | None = None,
+    disable: Iterable[str] = (),
+    thresholds: Thresholds = DEFAULT_THRESHOLDS,
+) -> ScanResult:
+    """Scan a document held in memory, without writing it anywhere.
+
+    The format is sniffed from the content; name (or suffix) only matters for
+    plain-text files, which are recognised by extension.
+    """
+    sniff_name = name + suffix if suffix else name
+    return _scan(Source(name=sniff_name, data=bytes(data)), name, disable, thresholds)
+
+
+def _scan(src: Source, display: str, disable: Iterable[str], thresholds: Thresholds) -> ScanResult:
+    started = time.perf_counter()
     disabled = list(disable)
     registry.build("*", disabled)  # validate names before touching the file
 
     result = ScanResult(
-        path=str(path),
+        path=display,
         format="unknown",
         findings=[],
         visible_chars=0,
@@ -54,11 +74,11 @@ def scan_file(
         duration_ms=0,
     )
     try:
-        if not p.is_file():
-            raise UnseenError("no such file" if not p.exists() else "not a regular file")
-        if p.stat().st_size > MAX_FILE_SIZE:
+        if src.path is not None and not src.path.is_file():
+            raise UnseenError("no such file" if not src.path.exists() else "not a regular file")
+        if src.size() > MAX_FILE_SIZE:
             raise UnseenError("file is larger than 512 MB")
-        reader = _pick_reader(p)
+        reader = _pick_reader(src)
     except (UnseenError, OSError) as exc:
         result.errors.append(str(exc))
         result.failed = True
@@ -66,7 +86,7 @@ def scan_file(
         return result
 
     result.format = reader.format
-    ctx = DocumentContext(path=str(path), format=reader.format, thresholds=thresholds)
+    ctx = DocumentContext(path=display, format=reader.format, thresholds=thresholds)
     detectors = registry.build(reader.format, disabled)
     findings: list[Finding] = []
 
@@ -77,7 +97,7 @@ def scan_file(
             result.errors.append(f"detector {detector_name} failed: {type(exc).__name__}: {exc}")
 
     try:
-        for span in reader.read(p, ctx):
+        for span in reader.read(src, ctx):
             ctx.spans.append(span)
             for det in detectors:
                 run(det.name, det.inspect(span, ctx))
@@ -121,10 +141,10 @@ def build_blocks(spans: list[TextSpan], findings: list[Finding]) -> list[Block]:
             index[key] = block
             blocks.append(block)
         if span.order in concealed:
-            block.segments.append(Segment(span.text, False))
+            block.segments.append(Segment(span.text, False, span.order))
             continue
         if span.order not in flagged_unicode:
-            block.segments.append(Segment(span.text, True))
+            block.segments.append(Segment(span.text, True, span.order))
             continue
         # Split into runs of visible and invisible characters.
         buf: list[str] = []
@@ -132,12 +152,12 @@ def build_blocks(spans: list[TextSpan], findings: list[Finding]) -> list[Block]:
         for ch in span.text:
             visible = not is_invisible(ch)
             if buf and visible != buf_visible:
-                block.segments.append(Segment("".join(buf), buf_visible))
+                block.segments.append(Segment("".join(buf), buf_visible, span.order))
                 buf = []
             buf.append(ch)
             buf_visible = visible
         if buf:
-            block.segments.append(Segment("".join(buf), buf_visible))
+            block.segments.append(Segment("".join(buf), buf_visible, span.order))
     return blocks
 
 

@@ -12,7 +12,7 @@ from unseen.detectors.base import DocumentContext, has_text
 class FontSizeDetector:
     name = "font_size"
     description = "Text below a readable size, or horizontally squeezed or condensed to nothing."
-    applies_to = ("docx", "pdf")
+    applies_to = ("docx", "pdf", "html")
 
     def inspect(self, span: TextSpan, ctx: DocumentContext) -> Iterator[Finding]:
         if not has_text(span.text) or span.style is None:

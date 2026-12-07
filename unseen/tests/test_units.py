@@ -214,3 +214,46 @@ def test_variation_selector_smuggling_is_decoded() -> None:
 def test_a_few_stray_zero_widths_are_only_a_notice() -> None:
     (f,) = _unicode("hello​world")
     assert f.mechanism == "invisible_characters" and f.severity is Severity.NOTICE
+
+
+# ---- HTML / CSS ---------------------------------------------------------------------
+
+from unseen.readers.html_reader import StyleRules, parse_colour, parse_length  # noqa: E402
+
+
+def test_css_colours() -> None:
+    assert parse_colour("#fff") == ("FFFFFF", 1.0)
+    assert parse_colour("#FFFFFF00") == ("FFFFFF", 0.0)
+    assert parse_colour("rgb(255, 255, 255)") == ("FFFFFF", 1.0)
+    assert parse_colour("rgba(0 0 0 / 50%)") == ("000000", 0.5)
+    assert parse_colour("White") == ("FFFFFF", 1.0)
+    assert parse_colour("transparent") == ("000000", 0.0)
+    assert parse_colour("var(--brand)") is None
+
+
+def test_css_lengths() -> None:
+    assert parse_length("12px", 16) == 12
+    assert parse_length("0", 16) == 0
+    assert parse_length("2em", 10) == 20
+    assert parse_length("-9999px", 16) == -9999
+    assert parse_length("50%", 16, 20) == 10
+    assert parse_length("calc(1px)", 16) is None
+
+
+def test_style_rules_specificity_and_order() -> None:
+    rules = StyleRules()
+    rules.add_stylesheet(
+        "p { color: red } .a { color: blue } p.a { color: green } #x { color: black }"
+        " /* .a { color: white } */ @media print { .a { display: none } }"
+    )
+    assert rules.match("p", None, ["a"])["color"] == "green"
+    assert rules.match("p", "x", ["a"])["color"] == "black"
+    assert rules.match("div", None, ["a"])["color"] == "blue"
+    assert "display" not in rules.match("p", None, ["a"])
+    assert not rules.backgrounds_incomplete
+
+
+def test_style_rules_complex_background_makes_backgrounds_unknown() -> None:
+    rules = StyleRules()
+    rules.add_stylesheet(".hero > div { background: #000 }")
+    assert rules.backgrounds_incomplete

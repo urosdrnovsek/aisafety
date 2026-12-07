@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import io
 import zipfile
 from collections.abc import Iterator
-from pathlib import Path, PurePosixPath
-from typing import Protocol
+from dataclasses import dataclass
+from pathlib import Path, PurePath, PurePosixPath
+from typing import BinaryIO, Protocol
 
 from lxml import etree
 
@@ -19,21 +21,55 @@ MAX_PART_SIZE = 64 * 1024 * 1024  # uncompressed bytes, one part
 MAX_RATIO = 200  # compression ratio above which a large entry counts as a bomb
 
 
+@dataclass(frozen=True)
+class Source:
+    """The document a reader reads: a file on disk, or bytes already in memory.
+
+    Scanning bytes in memory lets a caller hash exactly the bytes it scans.
+    """
+
+    name: str
+    path: Path | None = None
+    data: bytes | None = None
+
+    @property
+    def suffix(self) -> str:
+        return PurePath(self.name).suffix.lower()
+
+    def open(self) -> BinaryIO:
+        if self.data is not None:
+            return io.BytesIO(self.data)
+        assert self.path is not None
+        return self.path.open("rb")
+
+    def read_bytes(self, limit: int | None = None) -> bytes:
+        if self.data is not None:
+            return self.data if limit is None else self.data[:limit]
+        with self.open() as fh:
+            return fh.read() if limit is None else fh.read(limit)
+
+    def size(self) -> int:
+        if self.data is not None:
+            return len(self.data)
+        assert self.path is not None
+        return self.path.stat().st_size
+
+
 class Reader(Protocol):
     format: str
     extensions: tuple[str, ...]
 
-    def can_read(self, path: Path, head: bytes) -> bool: ...
+    def can_read(self, src: Source, head: bytes) -> bool: ...
 
-    def read(self, path: Path, ctx: DocumentContext) -> Iterator[TextSpan]: ...
+    def read(self, src: Source, ctx: DocumentContext) -> Iterator[TextSpan]: ...
 
 
 class SafeZip:
     """A zip archive that refuses bombs, path tricks and oversized parts up front."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, fh: BinaryIO) -> None:
         try:
-            self._zf = zipfile.ZipFile(path)
+            self._zf = zipfile.ZipFile(fh)
         except (zipfile.BadZipFile, OSError) as exc:
             raise ParseError(f"not a valid zip container: {exc}") from exc
         infos = self._zf.infolist()

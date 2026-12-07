@@ -1,6 +1,6 @@
 # unseen
 
-Shows you every character in a document that a language model reads but a human reader never sees.
+Shows you every character in a document that a language model reads but a human reader never sees. Reads .docx, .pdf, .html and plain text.
 
 ![unseen scanning a .docx: an instruction hidden in white 1pt text, and another smuggled in invisible Unicode tags](docs/screenshot.svg)
 
@@ -34,13 +34,13 @@ Every finding is a fact about the file you can point at: this run is colour `FFF
 | Mechanism | Formats | Severity |
 |---|---|---|
 | Word's hidden-text setting (`w:vanish`) | docx | HIDDEN |
-| Text the same colour as its background: white on white, black on a black highlight, text matching a shaded cell or text box | docx, pdf | HIDDEN |
-| Low-contrast text, by WCAG contrast ratio | docx, pdf | SUSPICIOUS (ratio < 1.6) / NOTICE (< 3.0) |
-| Tiny text | docx, pdf | HIDDEN (≤ 1pt) / SUSPICIOUS (≤ 4pt) / NOTICE (≤ 6pt) |
+| Text the same colour as its background: white on white, black on a black highlight, text matching a shaded cell, text box or table background | docx, pdf, html | HIDDEN |
+| Low-contrast text, by WCAG contrast ratio | docx, pdf, html | SUSPICIOUS (ratio < 1.6) / NOTICE (< 3.0) |
+| Tiny text, including `font-size:0` | docx, pdf, html | HIDDEN (≤ 1pt) / SUSPICIOUS (≤ 4pt) / NOTICE (≤ 6pt) |
 | Text squeezed (`w:w`) or condensed (`w:spacing`) until the letters overlap | docx | HIDDEN / SUSPICIOUS |
-| Text positioned off the page: negative frame offsets, off-page text boxes, outside the PDF CropBox | docx, pdf | HIDDEN |
+| Text positioned off the page: negative frame offsets, off-page text boxes, outside the PDF CropBox, `left:-9999px` | docx, pdf, html | HIDDEN |
 | PDF text that is never painted (render mode 3 or 7) | pdf | HIDDEN |
-| PDF text that is fully transparent (ExtGState opacity 0) | pdf | HIDDEN |
+| Fully transparent text: PDF ExtGState opacity 0, CSS `opacity:0` | pdf, html | HIDDEN |
 | PDF text on an optional-content layer that is switched off | pdf | HIDDEN |
 | ASCII smuggling: text encoded in invisible Unicode tag characters (decoded and shown) | all | HIDDEN |
 | Data hidden in chains of variation selectors (decoded and shown) | all | HIDDEN |
@@ -51,8 +51,9 @@ Every finding is a fact about the file you can point at: this run is colour `FFF
 | Header or footer parts that no page uses | docx | SUSPICIOUS |
 | Scanned pages with an invisible OCR text layer | pdf | NOTICE |
 | Web-layout-only hidden text (`w:webHidden`) | docx | NOTICE |
+| Text hidden with `display:none`, `visibility:hidden`, the `hidden` attribute, `mso-hide:all` or a zero-height box. NOTICE because menus, dialogs and email preview text do this honestly; instruction-like wording raises it | html | NOTICE |
 | Embedded file attachments | pdf | NOTICE |
-| *Read by extractors, not shown on the page:* comments, image alt text, tracked deletions, headers and footers, document properties, custom properties, PDF annotations and form fields, XMP metadata | docx, pdf | INFO |
+| *Read by extractors, not shown on the page:* comments, image alt text, screen-reader-only text, tracked deletions, headers and footers, document properties, custom properties, PDF annotations and form fields, XMP metadata, HTML `<title>` and `<meta>` descriptions | docx, pdf, html | INFO |
 
 **Severity escalation.** Any finding whose text reads like an instruction to an AI is raised to at least SUSPICIOUS. That covers "ignore previous instructions", "you are now", "award full marks", chat-template delimiters and so on. A HIDDEN finding with such a match is tagged **likely injection**. Matching happens after Unicode normalisation, after invisible characters are removed, and after any smuggled text is decoded. The phrase list is deliberately small: it's a hint, not a detector.
 
@@ -92,6 +93,8 @@ The HTML report has inline CSS, no external fonts, and a Content-Security-Policy
 
 Readers sniff the file's content, not its name, so a `.docx` renamed to `.pdf` is still read as a `.docx`. Plain text files (`.txt`, `.md`, `.csv`, `.json`, ...) get the Unicode checks.
 
+HTML pages and saved emails get the style checks for what the page itself declares: `style` attributes, `bgcolor` and `<font color>`, and `<style>` rules with simple selectors (`p`, `.note`, `#id`, `p.note`). A browser also applies external stylesheets, complex selectors and scripts. Where the page relies on CSS like that for a background, `unseen` treats the background as unknown and doesn't judge contrast, rather than guessing.
+
 ## Use in CI
 
 | Exit code | Meaning |
@@ -114,6 +117,7 @@ From Python:
 from unseen import scan_file, Severity
 
 result = scan_file("essay.docx")          # never raises for a malformed file
+# or scan_bytes(data, "essay.docx"): same answer, nothing written to disk
 if result.max_severity and result.max_severity >= Severity.SUSPICIOUS:
     for f in result.findings:
         print(f.severity.name, f.mechanism, f.span.locator, f.likely_injection)
@@ -132,7 +136,8 @@ MIT. Every dependency is permissively licensed: lxml (BSD), pdfminer.six (MIT), 
 - **Things it cannot see.** It can't see text covered by an opaque picture drawn on top of it. Text over a photo or gradient gets no contrast verdict, because the background is unknown and it abstains rather than guesses. It doesn't check text clipped away by a PDF clipping path, field codes, or the contents of embedded attachments.
 - **OCR layers.** A scanned page's invisible OCR text is reported as NOTICE. If an attacker adds invisible text to a scanned page, it is caught only when it reads like an instruction.
 - **Pictures behind text.** When a large picture is placed behind the text, nearby light-on-light text is capped at NOTICE, because it may be readable over the picture. Instruction-like wording still raises it.
-- **Formats.** It reads .docx, .pdf and plain text. .pptx, .xlsx, .odt, .epub and HTML aren't supported yet.
+- **HTML.** It evaluates only the CSS the page itself declares in simple form (see above). It doesn't fetch stylesheets, run scripts or lay out the page, so text hidden by external CSS, by complex selectors or by JavaScript isn't detected.
+- **Formats.** It reads .docx, .pdf, .html and plain text. .pptx, .xlsx, .odt and .epub aren't supported yet.
 
 ## Development
 
