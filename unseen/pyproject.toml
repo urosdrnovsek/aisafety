@@ -40,7 +40,7 @@ unseen = "unseen.cli:main"
 [dependency-groups]
 dev = [
   "pytest>=8",
-  "ruff>=0.6",
+  "ruff>=0.17.7",
   "mypy>=1.11",
   "lxml-stubs>=0.5",
   "python-docx>=1.1",
