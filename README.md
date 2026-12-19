@@ -17,3 +17,10 @@ cleanroom demo demo-corpus && cleanroom scan demo-corpus -o report.html
 Neither tool is on PyPI: the names `unseen` and `cleanroom` there belong to unrelated projects.
 
 [Browser scanner and static deployment guide](web/) — run both engines locally in a browser with WebAssembly.
+
+## Licensing
+
+[Unseen](unseen/LICENSE) and [Cleanroom](cleanroom/LICENSE) are MIT licensed.
+The [LearnFutura scanner design](web/public/DESIGN-LICENSE.txt) is reserved.
+Reusing the protected interface requires written permission. See the
+[web licensing guide](web/LICENSE) for the scope of each licence.

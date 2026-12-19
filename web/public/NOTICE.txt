@@ -1,4 +1,8 @@
 LearnFutura AI document scanner
+LearnFutura interface © 2026 urosdrnovsek. All rights reserved.
+See DESIGN-LICENSE.txt for permissions and LICENSE-MIT.txt for the
+separately licensed scanner code.
+
 Unseen and Cleanroom (MIT), https://github.com/urosdrnovsek/aisafety
 Source and license files are in scanner.zip, together with the pathspec and
 pdfminer.six wheel contents and their license notices.

@@ -13,6 +13,7 @@ runtime = Path("node_modules/pyodide")
 lock = json.loads((runtime / "pyodide-lock.json").read_text())
 out.mkdir(exist_ok=True)
 shutil.copytree("public", out, dirs_exist_ok=True)
+shutil.copy("LICENSE-MIT", out / "LICENSE-MIT.txt")
 for name in (
     "pyodide.js",
     "pyodide.asm.js",

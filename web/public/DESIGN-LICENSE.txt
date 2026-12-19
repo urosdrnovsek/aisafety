@@ -1,0 +1,23 @@
+LearnFutura scanner interface
+Copyright (c) 2026 urosdrnovsek. All rights reserved.
+
+These terms cover the original visual design, artwork, layout, styling,
+interface text and presentation code of the LearnFutura browser scanner
+in index.html, style.css, scan.svg and the interface-rendering portions of
+app.js, including their built equivalents.
+
+Visitors may load and use the scanner on LearnFutura and other sites
+authorized by the rights holder. This includes normal browser caching
+and saving and sharing their own scan results.
+
+People working on behalf of the rights holder may copy, modify, test and
+deploy the interface as authorized for LearnFutura.
+
+Otherwise, prior written permission from the rights holder is required to
+copy, adapt, redistribute, publish, host or reuse the protected interface
+or any protected part of it, including for noncommercial projects.
+
+These terms do not limit rights granted by applicable law, GitHub's Terms
+of Service or prior licenses. They do not restrict independent implementations
+of the scanner's functionality, general design ideas, separately licensed
+code or third-party assets. No trademark license is granted.

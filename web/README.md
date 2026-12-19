@@ -4,6 +4,10 @@ A static, browser-only front end for Unseen and Cleanroom. Use the source from
 the same checkout for both engines. No Python server, API keys, uploads or
 database are needed. All runtime assets are self-hosted.
 
+## Design permissions
+
+The [LearnFutura interface](public/DESIGN-LICENSE.txt) is reserved. The deployment instructions below are for authorized LearnFutura maintainers. Developers can use the [MIT-licensed scanner code](LICENSE) to build their own interface. Keep all licence and notice files in the deployment.
+
 ## Website agent handoff
 
 From the repository root, use Node 18+, npm, Python 3.11+ and curl.

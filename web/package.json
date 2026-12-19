@@ -6,7 +6,7 @@
     "test": "python3 test_browser.py",
     "build": "python3 build.py"
   },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
     "@fontsource-variable/fredoka": "5.3.1",
     "@fontsource-variable/nunito": "5.3.1",

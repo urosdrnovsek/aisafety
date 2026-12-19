@@ -1,0 +1,16 @@
+LearnFutura browser scanner licensing
+
+Copyright (c) 2026 urosdrnovsek
+
+The LearnFutura interface is governed by public/DESIGN-LICENSE.txt.
+This includes the original interface in public/index.html, public/style.css,
+public/scan.svg and the presentation portions of public/app.js.
+
+The MIT License in LICENSE-MIT applies to the remaining original code in
+this directory, including the scanner bridge, worker, build and test code
+and the non-presentation logic in public/app.js.
+
+Unseen and Cleanroom retain their own MIT licenses. Third-party components
+retain their respective licenses. See public/NOTICE.txt.
+
+These terms do not withdraw rights already granted for earlier versions.
