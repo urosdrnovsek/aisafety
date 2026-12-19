@@ -1,0 +1,16 @@
+{
+  "name": "learnfutura-scanner",
+  "version": "1.0.0",
+  "description": "Local document scanner for LearnFutura",
+  "scripts": {
+    "test": "python3 test_browser.py",
+    "build": "python3 build.py"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource-variable/fredoka": "5.3.1",
+    "@fontsource-variable/nunito": "5.3.1",
+    "@fontsource/gaegu": "5.3.1",
+    "pyodide": "0.29.3"
+  }
+}

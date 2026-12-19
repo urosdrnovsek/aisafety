@@ -1,0 +1,10 @@
+LearnFutura AI document scanner
+Unseen and Cleanroom (MIT), https://github.com/urosdrnovsek/aisafety
+Source and license files are in scanner.zip, together with the pathspec and
+pdfminer.six wheel contents and their license notices.
+Pyodide 0.29.3, Mozilla Public License 2.0
+https://github.com/pyodide/pyodide/tree/0.29.3
+https://www.mozilla.org/MPL/2.0/
+Python, https://docs.python.org/3/license.html
+Runtime dependency versions and checksums are listed in pyodide-lock.json.
+Fonts distributed under the SIL Open Font License, see the *-license.txt files.

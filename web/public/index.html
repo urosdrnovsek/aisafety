@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; font-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>AI document scanner · LearnFutura</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="scan.svg">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+<a href="https://learnfutura.com/" aria-label="LearnFutura home" class="logo"><span>L</span><span>e</span><span>a</span><span>r</span><span>n</span><span>F</span><span>u</span><span>t</span><span>u</span><span>r</span><span>a</span></a>
+<button id="help">How it works <b>?</b></button>
+</header>
+<main>
+<h1>AI document <em>scanner</em></h1>
+<p class="intro">Check for hidden text and instructions before sharing a file with AI.</p>
+<section id="paper">
+<div id="drop">
+<img src="scan.svg" alt="" width="162" height="126">
+<h2>Drop a document here</h2>
+<p>PDF, DOCX, HTML, TXT or Markdown · Up to 10 MB</p>
+<input id="file" type="file" hidden accept=".pdf,.docx,.html,.htm,.txt,.md,.markdown">
+<button class="primary" id="browse"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 19V5h6l3 3h8v4M3 19l3-8h16l-3 8Z" stroke-linejoin="round"/></svg>Choose a file</button>
+<button id="sample">Try a sample document</button>
+</div>
+<div id="progress" hidden><img src="scan.svg" width="130" alt=""><h2 id="stage" role="status"></h2><p id="fileName"></p><progress></progress><button id="cancel">Cancel scan</button></div>
+<div id="report" hidden></div>
+<p id="error" role="alert" hidden></p>
+<div class="privacy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3m-4 4v3"/></svg>Your file stays on this device. No uploads or storage.</div>
+</section>
+<p id="status" role="status"></p>
+</main>
+<dialog aria-labelledby="about"><form method="dialog"><button aria-label="Close">×</button></form>
+<h2 id="about">How it works</h2>
+<p>The scanner loads its tools from this site. Once ready, it can read one document locally even if you disconnect. Each new scan starts a fresh worker.</p>
+<p><strong>Unseen</strong> checks for text people might miss, including tiny type, hidden formatting and invisible characters. <strong>Cleanroom</strong> looks for English instructions aimed at AI and gives more weight to concealed instructions.</p>
+<p>Scores reflect signals, not a probability. Review any flagged passages. A low score cannot guarantee safety. Images, complex layouts and unfamiliar wording can escape detection. There is no OCR or malware check.</p>
+<p>Only download a report if you want to keep a copy. It can contain private text.</p>
+</dialog>
+</body></html>
