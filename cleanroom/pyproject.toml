@@ -36,7 +36,7 @@ Source = "https://github.com/urosdrnovsek/aisafety/tree/main/cleanroom"
 cleanroom = "cleanroom.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "jsonschema>=4.23"]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=2.5.0", "jsonschema>=4.23"]
 
 [build-system]
 requires = ["hatchling>=1.26"]
