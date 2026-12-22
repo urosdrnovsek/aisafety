@@ -12,3 +12,11 @@ https://www.mozilla.org/MPL/2.0/
 Python, https://docs.python.org/3/license.html
 Runtime dependency versions and checksums are listed in pyodide-lock.json.
 Fonts distributed under the SIL Open Font License, see the *-license.txt files.
+
+Image text recognition
+Tesseract.js-core 6.1.2 and Tesseract, Apache License 2.0, tesseract-license.txt
+https://github.com/naptha/tesseract.js-core
+Language data from @tesseract.js-data 1.0.0 (4.0.0_best_int)
+https://github.com/naptha/tessdata and https://github.com/tesseract-ocr/tessdata_fast
+PDFium via @hyzyla/pdfium 3.0.1, pdfium-license.txt and pdfium-notices.txt
+https://github.com/hyzyla/pdfium

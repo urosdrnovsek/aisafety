@@ -374,3 +374,25 @@ blockquote {
     padding: 12px;
   }
 }
+.ocr-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 auto 18px;
+  font-size: 15px;
+}
+#ocr-language {
+  font: inherit;
+  font-weight: 800;
+  color: #203956;
+  background: white;
+  border: 1px solid #87add4;
+  padding: 7px;
+  border-radius: 9px;
+}
+.transcript article p {
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+}

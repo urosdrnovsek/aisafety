@@ -22,6 +22,17 @@
 <img src="scan.svg" alt="" width="162" height="126">
 <h2>Drop a document here</h2>
 <p>PDF, DOCX, HTML, TXT or Markdown · Up to 10 MB</p>
+<label class="ocr-choice" for="ocr-language">Image text (OCR)
+<select id="ocr-language">
+<option value="eng">English</option>
+<option value="slv">Slovenščina</option>
+<option value="hrv">Hrvatski</option>
+<option value="deu">Deutsch</option>
+<option value="spa">Español</option>
+<option value="fra">Français</option>
+<option value="ita">Italiano</option>
+<option value="off">Off</option>
+</select></label>
 <input id="file" type="file" hidden accept=".pdf,.docx,.html,.htm,.txt,.md,.markdown">
 <button class="primary" id="browse"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 19V5h6l3 3h8v4M3 19l3-8h16l-3 8Z" stroke-linejoin="round"/></svg>Choose a file</button>
 <button id="sample">Try a sample document</button>
@@ -37,7 +48,8 @@
 <h2 id="about">How it works</h2>
 <p>The scanner loads its tools from this site. Once ready, you can scan multiple files offline, one at a time. Choose End session to release the scanner and clear the report.</p>
 <p><strong>Unseen</strong> checks for text people might miss, including tiny type, hidden formatting and invisible characters. <strong>Cleanroom</strong> checks English instructions and common phrases about grading and ignoring instructions in Slovenian, Croatian, German, Spanish, French and Italian. Concealed instructions carry more weight.</p>
-<p>Scores reflect signals, not a probability. Review any flagged passages. A low score cannot guarantee safety. Images, complex layouts and unfamiliar wording can escape detection. There is no OCR or malware check.</p>
+<p>Scores reflect signals, not a probability. Review any flagged passages. A low score cannot guarantee safety. Images, complex layouts and unfamiliar wording can escape detection. This tool does not check for malware.</p>
+<p>OCR reads printed text on up to 12 PDF pages containing images or 12 embedded Word images (PNG and JPEG). Select the printed language before scanning. Changing languages may require a connection. Handwriting, unusual layouts and low-quality scans can be misread.</p>
 <p>Only download a report if you want to keep a copy. It can contain private text.</p>
 <p><a href="./DESIGN-LICENSE.txt">Interface design © 2026 urosdrnovsek</a> · <a href="./NOTICE.txt">Software licences</a></p>
 </dialog>

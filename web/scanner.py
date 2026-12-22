@@ -1,11 +1,13 @@
 """One analysis at a time in the browser. Keep only the engine between calls."""
 
 import gc
+import io
 import json
+import zipfile
 from dataclasses import asdict
 
 from cleanroom.analysis.adapter import analyse_result, check_container, format_mismatch
-from cleanroom.analysis.injection.engine import Engine, load_ruleset
+from cleanroom.analysis.injection.engine import Engine, TextUnit, load_ruleset
 from cleanroom.analysis.scoring import score_file
 from cleanroom.config import Config
 from cleanroom.models import STATUS_SCANNED
@@ -72,7 +74,100 @@ def compare_text(blocks):
     )
 
 
-def analyse_document(data, extension):
+MAX_IMAGES = 12
+MAX_PIXELS = 20_000_000
+
+
+def dimensions(data):
+    """Bound PNG/JPEG decoding before passing embedded Word media to the browser."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n") and data[12:16] == b"IHDR":
+        return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    if data.startswith(b"\xff\xd8"):
+        i = 2
+        while i + 9 <= len(data) and data[i] == 255:
+            marker = data[i + 1]
+            if marker == 255:
+                i += 1
+                continue
+            if marker in (0xC0, 0xC1, 0xC2):
+                return int.from_bytes(data[i + 7 : i + 9], "big"), int.from_bytes(
+                    data[i + 5 : i + 7], "big"
+                )
+            size = int.from_bytes(data[i + 2 : i + 4], "big")
+            if size < 2 or marker == 0xDA:
+                break
+            i += 2 + size
+    return 0, 0
+
+
+async def recognise(data, raw, read, language):
+    """Preserve native signals even when OCR skips an image or cannot initialise."""
+    info = {"language": language, "total": 0, "items": [], "status": "unavailable"}
+    if language == "off":
+        info["status"] = "off"
+        return info
+    if not read:
+        return info
+    from pyodide.ffi import JsException, to_js
+
+    archive = None
+    try:
+        if raw.format == "pdf":
+            targets = raw.image_pages
+        else:
+            archive = zipfile.ZipFile(io.BytesIO(data))
+            targets = [
+                m
+                for m in archive.infolist()
+                if m.filename.startswith("word/media/") and not m.is_dir()
+            ]
+        info["total"] = len(targets)
+        for pos, target in enumerate(targets[:MAX_IMAGES], 1):
+            number = pos if archive else target
+            label = f"Word image {pos}" if archive else f"PDF page {number}"
+            item = {"where": label, "text": "", "confidence": 0}
+            info["items"].append(item)
+            image = None
+            if archive:
+                if target.file_size > 10_000_000:
+                    continue
+                content = archive.read(target)
+                w, h = dimensions(content)
+                if min(w, h) < 8 or max(w, h) > 16000 or w * h > MAX_PIXELS:
+                    continue
+                image = to_js(content)
+            try:
+                output = json.loads(
+                    await read(number, pos, min(len(targets), MAX_IMAGES), image)
+                )
+            except (JsException, ValueError):
+                item["failed"] = True
+                continue
+            text = output["text"]
+            if any(ch.isalnum() for ch in text):
+                item.update(
+                    text=text[:12000],
+                    confidence=output["confidence"],
+                    truncated=len(text) > 12000,
+                )
+    except (OSError, ValueError, zipfile.BadZipFile, RuntimeError, NotImplementedError):
+        return info
+    finally:
+        if archive:
+            archive.close()
+    if not any(item["text"] for item in info["items"]):
+        info["status"] = "empty"
+    elif len(targets) > MAX_IMAGES or any(
+        item["confidence"] < 60 or not item["text"] or item.get("truncated")
+        for item in info["items"]
+    ):
+        info["status"] = "partial"
+    else:
+        info["status"] = "read"
+    return info
+
+
+async def analyse_document(data, extension, read=None, language="off"):
     name = "document." + extension
     if format_mismatch(name, data) or (
         data.startswith(b"PK") and check_container(data)
@@ -83,7 +178,25 @@ def analyse_document(data, extension):
         return {"rejected": "Scan failed. Check the format and remove any password."}
     result = analyse_result(raw, engine)
     readable, hidden, comparison = compare_text(raw.blocks)
-    if not readable:
+    ocr = None
+    if raw.has_images and raw.format in ("pdf", "docx"):
+        ocr = await recognise(data, raw, read, language)
+        # OCR is an estimate of visible text. Do not mark it as concealed just
+        # because it was printed on a bitmap. Score each signature only once.
+        result.hits.extend(
+            engine.scan(
+                [
+                    TextUnit(i["text"], "visible", "OCR · " + i["where"])
+                    for i in ocr["items"]
+                    if i["text"]
+                ]
+            )
+        )
+    if ocr and ocr["status"] == "read" and not raw.notes:
+        coverage = "ocr"
+    elif ocr and any(i["text"] for i in ocr["items"]):
+        coverage = "partial"
+    elif not readable:
         coverage = "unreadable"
     elif raw.has_images or raw.notes:
         coverage = "partial"
@@ -103,19 +216,22 @@ def analyse_document(data, extension):
     if band == "CLEAN":
         if hidden or result.hits:
             band = "NOTICE"
-        elif not readable:
+        elif coverage == "ocr":
+            band = "OCR"
+        elif coverage == "unreadable":
             band = "UNREADABLE"
         elif coverage == "partial":
             band = "PARTIAL"
     findings = sorted(result.findings, key=lambda x: -x["severity_level"])
     return {
-        "version": "1.1.0",
+        "version": "1.2.0",
+        "ocr": ocr,
         "coverage": coverage,
         "images": raw.has_images,
         "comparison": comparison,
         "concealed": hidden,
         "band": band,
-        "score": None if band in ("UNREADABLE", "PARTIAL") else score.score,
+        "score": None if band in ("UNREADABLE", "PARTIAL", "OCR") else score.score,
         "rules": rules.version,
         "format": result.format,
         "characters": result.machine_chars,
@@ -139,9 +255,11 @@ def analyse_document(data, extension):
     }
 
 
-def scan(buffer, extension):
+async def scan(buffer, extension, read, language):
     try:
-        return json.dumps(analyse_document(bytes(buffer.to_py()), extension))
+        return json.dumps(
+            await analyse_document(bytes(buffer.to_py()), extension, read, language)
+        )
     finally:
         for table, baseline in symbols:
             table.dict = baseline.copy()
