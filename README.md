@@ -16,7 +16,7 @@ cleanroom demo demo-corpus && cleanroom scan demo-corpus -o report.html
 
 Neither tool is on PyPI: the names `unseen` and `cleanroom` there belong to unrelated projects.
 
-[Browser scanner v1.1.0 and deployment guide](web/) — compare visible and hidden text, review scan coverage and scan multiple documents offline after startup.
+[Browser scanner v1.2.0 and deployment guide](web/) — read printed text in scanned PDFs and Word images, compare hidden passages and scan offline after startup.
 
 ## Licensing
 

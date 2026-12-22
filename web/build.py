@@ -1,5 +1,6 @@
 """Build the static site using only locked dependencies. Requires Python 3.11+."""
 
+import gzip
 import hashlib
 import json
 import shutil
@@ -30,6 +31,22 @@ for name in ("fredoka", "nunito", "gaegu"):
         base / "files" / f"{name}-latin-{weight}-normal.woff2", out / f"{name}.woff2"
     )
     shutil.copy(base / "LICENSE", out / f"{name}-license.txt")
+
+
+# Ship all OCR assets with the static site. Only the selected language is fetched.
+pdfium = Path("node_modules/@hyzyla/pdfium")
+tesseract = Path("node_modules/tesseract.js-core")
+shutil.copy(pdfium / "dist/index.esm.browser.js", out / "pdfium.js")
+shutil.copy(pdfium / "dist/pdfium.wasm", out)
+shutil.copy(pdfium / "LICENSE.md", out / "pdfium-license.txt")
+shutil.copy(pdfium / "THIRD_PARTY_NOTICES.md", out / "pdfium-notices.txt")
+shutil.copy(tesseract / "LICENSE", out / "tesseract-license.txt")
+for suffix in ("js", "wasm"):
+    shutil.copy(tesseract / f"tesseract-core-lstm.{suffix}", out)
+for language in ("eng", "deu", "slv", "hrv", "spa", "ita", "fra"):
+    model = Path("node_modules/@tesseract.js-data", language, "4.0.0_best_int")
+    data = gzip.decompress((model / f"{language}.traineddata.gz").read_bytes())
+    (out / f"{language}.traineddata").write_bytes(data)
 
 
 def download(url, digest):

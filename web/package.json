@@ -1,6 +1,6 @@
 {
   "name": "learnfutura-scanner",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Local document scanner for LearnFutura",
   "scripts": {
     "test": "python3 test_browser.py",
@@ -11,6 +11,15 @@
     "@fontsource-variable/fredoka": "5.3.1",
     "@fontsource-variable/nunito": "5.3.1",
     "@fontsource/gaegu": "5.3.1",
-    "pyodide": "0.29.3"
+    "@hyzyla/pdfium": "3.0.1",
+    "@tesseract.js-data/deu": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/fra": "1.0.0",
+    "@tesseract.js-data/hrv": "1.0.0",
+    "@tesseract.js-data/ita": "1.0.0",
+    "@tesseract.js-data/slv": "1.0.0",
+    "@tesseract.js-data/spa": "1.0.0",
+    "pyodide": "0.29.3",
+    "tesseract.js-core": "6.1.2"
   }
 }

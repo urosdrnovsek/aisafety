@@ -122,6 +122,10 @@ def _scan(src: Source, display: str, disable: Iterable[str], thresholds: Thresho
     result.findings = sorted(escalate(findings), key=lambda f: (f.span.order, -f.severity))
     result.notes = ctx.notes
     result.has_images = bool(ctx.info.get("has_images"))
+    if reader.format == "pdf":
+        result.image_pages = tuple(
+            n for n, page in ctx.info.get("pages", {}).items() if page["image_coverage"] > 0
+        )
     result.blocks = build_blocks(ctx.spans, result.findings)
     result.machine_chars = sum(len(s.text) for s in ctx.spans)
     result.visible_chars = sum(len(b.visible_text) for b in result.blocks)

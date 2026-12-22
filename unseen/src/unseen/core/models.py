@@ -120,6 +120,7 @@ class ScanResult:
 
     # Readers indicate images whose pixels were not examined for text.
     has_images: bool = False
+    image_pages: tuple[int, ...] = ()  # one-based PDF pages with rendered images
 
     @property
     def max_severity(self) -> Severity | None:

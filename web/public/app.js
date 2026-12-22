@@ -2,6 +2,8 @@ const $ = (id) => document.getElementById(id);
 const drop = $("drop");
 const report = $("report");
 const input = $("file");
+const language = $("ocr-language");
+let ocrReady = false;
 let worker,
   timer,
   selected,
@@ -14,13 +16,21 @@ function stop() {
   clearTimeout(timer);
   worker?.terminate();
   worker = selected = null;
+  language.onchange = null;
+  language.disabled = false;
   endSession.hidden = true;
   ready = false;
   $("fileName").textContent = $("status").textContent = "";
 }
+function readyMessage() {
+  if (language.value === "off") return "Scanner ready · OCR off";
+  return ocrReady
+    ? "Scanner ready · Works offline"
+    : "Scanner ready · OCR unavailable. Check your connection and reload.";
+}
 function reset(message = "", keepRuntime = false) {
   if (!keepRuntime) stop();
-  if (ready) $("status").textContent = "Scanner ready · Works offline";
+  if (ready) $("status").textContent = readyMessage();
 
   report.replaceChildren();
   show("drop");
@@ -37,10 +47,22 @@ function start() {
         "Could not start the scanner. Reload in a recent browser and try again.",
       );
   };
-  timer = setTimeout(fail, 120000);
+  function prepare() {
+    ready = false;
+    language.disabled = true;
+    $("status").textContent = "Loading local scanner…";
+    timer = setTimeout(fail, 120000);
+    current.postMessage({ language: language.value });
+  }
+  language.onchange = prepare;
+  prepare();
   current.onerror = fail;
   current.onmessage = ({ data }) => {
     if (current !== worker) return;
+    if (data.progress) {
+      $("stage").textContent = data.progress;
+      return;
+    }
     clearTimeout(timer);
     if (data.error) return reset(data.error);
     if (data.rejected) {
@@ -50,10 +72,12 @@ function start() {
     }
     if (data.ready) {
       ready = true;
-      $("status").textContent = "Scanner ready · Works offline";
+      ocrReady = data.ocr;
+      language.disabled = false;
+      $("status").textContent = readyMessage();
       if (selected) run();
     } else {
-      if (data.version !== "1.1.0") {
+      if (data.version !== "1.2.0") {
         return reset(
           "Scanner files are out of sync. Refresh this page before trying again.",
         );
@@ -69,9 +93,13 @@ function start() {
 async function run() {
   const current = worker;
   $("stage").textContent = "Checking your document…";
+  const seconds = ocrReady && /\.(docx|pdf)$/i.test(selected.name) ? 120 : 30;
   timer = setTimeout(
-    () => reset("Scan stopped after 30 seconds. No verdict is available."),
-    30000,
+    () =>
+      reset(
+        "Scan stopped after " + seconds + " seconds. No verdict is available.",
+      ),
+    seconds * 1000,
   );
   try {
     const extension = selected.name.split(".").pop().toLowerCase();
@@ -219,8 +247,11 @@ function explain(data) {
 function render(name, data) {
   show("report");
   const title =
-    { UNREADABLE: "Unable to assess", PARTIAL: "Partial scan" }[data.band] ||
-    data.band + " · " + data.score + "/100";
+    {
+      OCR: "Text recognised",
+      UNREADABLE: "Unable to assess",
+      PARTIAL: "Partial scan",
+    }[data.band] || data.band + " · " + data.score + "/100";
   const heading = add(report, "h2", title);
   heading.tabIndex = -1;
   if (data.band !== "CLEAN")
@@ -233,12 +264,46 @@ function render(name, data) {
     coverage,
     "strong",
     {
+      ocr: "Image text checked with OCR",
       unreadable: "No readable body text",
       partial: "Some content could not be checked",
       complete: "Text scan complete",
     }[data.coverage],
   );
-  if (data.images)
+  if (data.ocr) {
+    const { status, items, total } = data.ocr;
+    const count = items.filter((item) => item.text).length;
+    const messages = {
+      off: "OCR was off. Select a language and scan again to read printed text.",
+      unavailable: "OCR could not load. Reload the scanner and try again.",
+      empty:
+        "OCR could not recover readable text. Try a clearer scan or a selectable text version.",
+      partial:
+        "OCR missed some content or had low confidence. Check the original.",
+      read: "OCR can misread words, especially handwriting. Verify the transcript against the original.",
+    };
+    add(coverage, "p", messages[status]);
+    if (total)
+      add(
+        coverage,
+        "small",
+        "OCR recovered text from " +
+          count +
+          " of " +
+          total +
+          (data.format === "pdf"
+            ? " image-bearing pages."
+            : " embedded media files."),
+      );
+    if (total > items.length)
+      add(
+        coverage,
+        "p",
+        "Only the first " +
+          items.length +
+          " were attempted. Split the document to check the rest.",
+      );
+  } else if (data.images)
     add(
       coverage,
       "p",
@@ -252,6 +317,7 @@ function render(name, data) {
     );
   for (const note of data.notes) add(coverage, "p", note);
   const guidance = {
+    OCR: "No significant signals found in the recovered text. Review it before using AI.",
     CLEAN: "No significant signals found. A low score cannot guarantee safety.",
     NOTICE: "Check the flagged passages before using this file with AI.",
     REVIEW: "Review this document before sharing it with AI.",
@@ -265,6 +331,37 @@ function render(name, data) {
     ["NOTICE", "REVIEW", "QUARANTINE"].includes(data.band)
   )
     explain(data);
+  if (data.ocr?.items.length) {
+    const transcript = add(report, "details");
+    transcript.className = "transcript";
+    transcript.open =
+      data.ocr.items.some((i) => i.text) && !data.comparison.rows.length;
+    add(
+      transcript,
+      "summary",
+      "OCR transcript · " + language.selectedOptions[0].textContent,
+    );
+    for (const item of data.ocr.items) {
+      const row = add(transcript, "article");
+      add(row, "h3", item.where);
+      if (item.text) {
+        add(
+          row,
+          "small",
+          "Recognition confidence " +
+            item.confidence +
+            "/100" +
+            (item.truncated ? " · Excerpt only" : ""),
+        );
+        add(row, "p", item.text);
+      } else
+        add(
+          row,
+          "p",
+          "No text recovered. The image may be blank, unsupported or unclear.",
+        );
+    }
+  }
   if (data.comparison.rows.length) comparison(data);
   if (data.hits.length || data.findings.length) {
     const evidence = add(report, "details");
@@ -308,6 +405,14 @@ function render(name, data) {
   add(report, "button", "Download JSON report").onclick = () => {
     // Don't add the document preview to the exported evidence.
     const { comparison, ...summary } = data;
+    if (summary.ocr)
+      summary.ocr = {
+        ...summary.ocr,
+        items: summary.ocr.items.map(({ text, ...metadata }) => ({
+          ...metadata,
+          characters: text.length,
+        })),
+      };
     summary.advice = [
       coverage.innerText,
       guidance[data.band],
