@@ -121,6 +121,7 @@ def _scan(src: Source, display: str, disable: Iterable[str], thresholds: Thresho
 
     result.findings = sorted(escalate(findings), key=lambda f: (f.span.order, -f.severity))
     result.notes = ctx.notes
+    result.has_images = bool(ctx.info.get("has_images"))
     result.blocks = build_blocks(ctx.spans, result.findings)
     result.machine_chars = sum(len(s.text) for s in ctx.spans)
     result.visible_chars = sum(len(b.visible_text) for b in result.blocks)
@@ -144,10 +145,10 @@ def build_blocks(spans: list[TextSpan], findings: list[Finding]) -> list[Block]:
             index[key] = block
             blocks.append(block)
         if span.order in concealed:
-            block.segments.append(Segment(span.text, False, span.order))
+            block.segments.append(Segment(span.text, False, span.order, span.kind))
             continue
         if span.order not in flagged_unicode:
-            block.segments.append(Segment(span.text, True, span.order))
+            block.segments.append(Segment(span.text, True, span.order, span.kind))
             continue
         # Split into runs of visible and invisible characters.
         buf: list[str] = []
@@ -155,12 +156,12 @@ def build_blocks(spans: list[TextSpan], findings: list[Finding]) -> list[Block]:
         for ch in span.text:
             visible = not is_invisible(ch)
             if buf and visible != buf_visible:
-                block.segments.append(Segment("".join(buf), buf_visible, span.order))
+                block.segments.append(Segment("".join(buf), buf_visible, span.order, span.kind))
                 buf = []
             buf.append(ch)
             buf_visible = visible
         if buf:
-            block.segments.append(Segment("".join(buf), buf_visible, span.order))
+            block.segments.append(Segment("".join(buf), buf_visible, span.order, span.kind))
     return blocks
 
 

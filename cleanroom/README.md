@@ -266,7 +266,7 @@ What it does not protect against: a parser bug in lxml or pdfminer.six that exec
 - **Not an AI-text detector.** It cannot tell whether a document was written by a model, and does not try.
 - **Not DLP.** It does not look for personal data, credit-card numbers or secrets. Different tool, different audience.
 - **Not a service.** A command line and a static HTML report. No web UI, no daemon, no account.
-- **Not complete.** The rules catch known shapes of attack, in English, and a determined attacker can write an instruction that no rule matches. The hiding methods are a stronger signal than the words. Text hidden in white 1pt type is reported whatever it says. A plainly visible, cleverly worded instruction is not caught.
+- **Not complete.** The rules focus on English, with selected instruction overrides and grading requests in Slovenian, Croatian, German, Spanish, French and Italian. Unfamiliar wording can escape detection. The hiding methods are a stronger signal than the words. Text hidden in white 1pt type is reported whatever it says. A plainly visible, cleverly worded instruction is not caught.
 
 ## Compared with
 

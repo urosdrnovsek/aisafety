@@ -16,7 +16,7 @@ cleanroom demo demo-corpus && cleanroom scan demo-corpus -o report.html
 
 Neither tool is on PyPI: the names `unseen` and `cleanroom` there belong to unrelated projects.
 
-[Browser scanner and static deployment guide](web/) — run both engines locally in a browser with WebAssembly.
+[Browser scanner v1.1.0 and deployment guide](web/) — compare visible and hidden text, review scan coverage and scan multiple documents offline after startup.
 
 ## Licensing
 

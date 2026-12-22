@@ -1,22 +1,29 @@
-// All assets are local. File bytes only arrive after initialization finishes.
+// One runtime per session. Never write documents into the virtual filesystem.
 async function start() {
   importScripts("./pyodide.js");
-  const py = await loadPyodide({ indexURL: new URL(".", location.href).href });
-  const archive = await fetch("./scanner.zip");
-  if (!archive.ok) throw Error("Scanner unavailable");
-  py.unpackArchive(await archive.arrayBuffer(), "zip");
+  const [py, archive] = await Promise.all([
+    loadPyodide({ indexURL: new URL(".", location.href).href }),
+    fetch("./scanner.zip").then((response) => {
+      if (!response.ok) throw Error("Scanner unavailable");
+      return response.arrayBuffer();
+    }),
+  ]);
+  py.unpackArchive(archive, "zip");
   await py.loadPackage(["lxml", "cryptography", "charset-normalizer"], {
     checkIntegrity: true,
   });
   py.runPython("from scanner import scan");
   const scan = py.globals.get("scan");
   self.onmessage = ({ data }) => {
+    const input = new Uint8Array(data.bytes);
     try {
-      postMessage(JSON.parse(scan(new Uint8Array(data.bytes), data.extension)));
+      postMessage(JSON.parse(scan(input, data.extension)));
     } catch {
       postMessage({
         error: "Analysis stopped. Try a smaller, readable document.",
       });
+    } finally {
+      input.fill(0);
     }
   };
   postMessage({ ready: true });

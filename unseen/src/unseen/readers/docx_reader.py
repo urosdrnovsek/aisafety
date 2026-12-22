@@ -167,6 +167,9 @@ class _Walker:
             _int(wattr(mar, "top"), DEFAULT_MARGIN),
         )
         ctx.info["page_twips"] = self.page
+        ctx.info["has_images"] = any(name.startswith("word/media/") for name in z.names()) or any(
+            local(node) in ("blip", "imagedata") for node in self.document.iter()
+        )
         self.page_bg = self._page_background()
 
     # -- package helpers ---------------------------------------------------

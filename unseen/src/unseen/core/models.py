@@ -118,6 +118,9 @@ class ScanResult:
     # The two streams, kept for the --show-visible view and the HTML report.
     blocks: list[Block] = field(default_factory=list, repr=False)
 
+    # Readers indicate images whose pixels were not examined for text.
+    has_images: bool = False
+
     @property
     def max_severity(self) -> Severity | None:
         if not self.findings:
@@ -147,6 +150,7 @@ class Segment:
     text: str
     visible: bool
     order: int = -1  # the TextSpan.order it came from
+    kind: str = KIND_TEXT
 
 
 @dataclass

@@ -708,6 +708,7 @@ class _HtmlWalker:
         state = self._apply(el, tag, self._decls(el, tag), parent)
 
         if tag in ("img", "area") or (tag == "input" and (el.get("type") or "") == "image"):
+            self.ctx.info["has_images"] = True
             alt = (el.get("alt") or "").strip()
             if alt:
                 yield from self._flush()

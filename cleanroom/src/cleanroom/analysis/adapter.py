@@ -152,7 +152,11 @@ def analyse(data: bytes, name: str, engine: Engine) -> FileAnalysis:
                 refused=refused,
                 format_mismatch=mismatch,
             )
-    result = scan_bytes(data, name)
+    return analyse_result(scan_bytes(data, name), engine, mismatch)
+
+
+def analyse_result(result: ScanResult, engine: Engine, mismatch: str | None = None) -> FileAnalysis:
+    """Scoreable analysis for callers that also need the original text blocks."""
     hits = engine.scan(units(result)) if not result.failed else []
     refused = None
     if result.unsafe:

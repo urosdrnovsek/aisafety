@@ -477,6 +477,8 @@ class _PdfWalker:
         crop_area = _area(cbox) or 1.0
 
         image_area = sum(_area(_clip(s.bbox, cbox)) for s in rec.shapes if s.image)
+        if image_area > 0:
+            self.ctx.info["has_images"] = True
         coverage = min(image_area / crop_area, 1.0)
         invisible = sum(1 for c in rec.chars if c.render in (3, 7) and c.text.strip())
         visible = sum(1 for c in rec.chars if c.render not in (3, 7) and c.text.strip())

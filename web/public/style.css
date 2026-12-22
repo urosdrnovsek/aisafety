@@ -309,3 +309,68 @@ blockquote {
     margin-bottom: 28px;
   }
 }
+#report h2.caution {
+  color: #885312;
+}
+.coverage {
+  margin: 14px auto;
+  padding: 10px 15px;
+  background: #eff3f7;
+  color: #304965;
+  border-radius: 9px;
+}
+.coverage.partial,
+.coverage.unreadable {
+  background: #fff1c8;
+  color: #6b4407;
+}
+#report p {
+  margin: 8px 0;
+}
+#report .teacher {
+  background: #f2f7ff;
+  border-left: 4px solid #3475ce;
+}
+#report details article {
+  margin: 8px 0;
+  background: white;
+}
+.streams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.streams > div {
+  background: #fff;
+  border: 1px solid #cbdbec;
+  padding: 12px;
+  border-radius: 9px;
+}
+.streams h3 {
+  font-size: 18px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #d5e0eb;
+}
+.streams p {
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+  font-size: 16px;
+}
+.streams mark {
+  color: #632f0c;
+  background: #ffdf8a;
+  text-decoration: underline dotted;
+}
+#report .export-note {
+  font-size: 14px;
+  margin: 16px auto 0;
+}
+@media (max-width: 600px) {
+  .streams {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #report article,
+  #report details {
+    padding: 12px;
+  }
+}
